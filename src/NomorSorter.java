@@ -18,7 +18,7 @@ import java.util.regex.*;
 
 public class NomorSorter extends JFrame {
     // Naikkan bersama berkas VERSION setiap rilis; tag GitHub memakai format v<versi>.
-    static final String APP_VERSION = "2.12.0";
+    static final String APP_VERSION = "2.13.0";
     private static java.nio.channels.FileLock appLock;
     private static final String UPDATE_REPO = "AgusGohol/NomorSorter";
     // Palet: satu warna aksen (hijau) di atas permukaan biru gelap netral.
@@ -293,8 +293,8 @@ public class NomorSorter extends JFrame {
         copyAll.addActionListener(e -> copyAll());
         JPopupMenu deviceMenu = popupMenu(
             menuItem("Sembunyikan nomor terpilih", IC_HIDE, false, this::hideSelectedFromHistory),
-            menuItem("Kosongkan riwayat tanggal ini", IC_CLEAR, false, this::clearHistory),
-            menuItem("Pulihkan riwayat tanggal ini", IC_RESTORE, false, this::restoreHistory),
+            menuItem("Hapus semua kolom device", IC_CLEAR, false, this::clearAllDeviceHistory),
+            menuItem("Pulihkan semua kolom device", IC_RESTORE, false, this::restoreAllDeviceHistory),
             null,
             menuItem("Ekspor TXT/Excel…", IC_EXPORT, false,
                 () -> showExportDialog(Set.of(activeDate), Set.of(activeDevice), Set.of(tabs.getSelectedIndex() == 0))));
@@ -1600,18 +1600,67 @@ public class NomorSorter extends JFrame {
         catch (IOException ex) { error("Gagal menyimpan riwayat: " + ex.getMessage()); }
     }
 
-    private void clearHistory() {
-        hiddenYes.addAll(yes);
-        hiddenNo.addAll(no);
-        try { saveHidden(); refresh(); }
-        catch (IOException ex) { error("Gagal mengosongkan riwayat: " + ex.getMessage()); }
+    private Path hiddenFolder(int device, String date) {
+        return directory.resolve("riwayat-tersembunyi").resolve("device-" + device).resolve(date);
     }
 
-    private void restoreHistory() {
-        hiddenYes.clear();
-        hiddenNo.clear();
-        try { saveHidden(); refresh(); }
-        catch (IOException ex) { error("Gagal memulihkan riwayat: " + ex.getMessage()); }
+    /** Kosongkan tabel SEMUA device pada tanggal aktif: nomor hanya disembunyikan, database tidak berubah. */
+    private void clearAllDeviceHistory() {
+        Map<Integer, LinkedHashSet<String>> allYes = new TreeMap<>(), allNo = new TreeMap<>();
+        try {
+            readShared(directory.resolve(activeDate).resolve("sudah-wa.db"), allYes, new TreeMap<>());
+            readShared(directory.resolve(activeDate).resolve("belum-wa.db"), allNo, new TreeMap<>());
+        } catch (IOException ex) { error("Gagal membaca database: " + ex.getMessage()); return; }
+        Set<Integer> devices = new TreeSet<>(allYes.keySet());
+        devices.addAll(allNo.keySet());
+        int total = 0;
+        for (int device : devices)
+            total += allYes.getOrDefault(device, new LinkedHashSet<>()).size() + allNo.getOrDefault(device, new LinkedHashSet<>()).size();
+        if (total == 0) { error("Belum ada nomor pada tanggal " + activeDate + " di device mana pun."); return; }
+        if (JOptionPane.showConfirmDialog(this, "Kosongkan tabel semua device (" + devices.size() + " device, " + total + " nomor) tanggal " + activeDate + "?\n"
+                + "Nomor tetap tersimpan di database (halaman Belum WA / Sudah WA) dan bisa ditampilkan lagi\n"
+                + "lewat menu ⋯ → Pulihkan semua kolom device.", "Hapus semua kolom device",
+                JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE) != JOptionPane.YES_OPTION) return;
+        try {
+            for (int device : devices) {
+                Path folder = hiddenFolder(device, activeDate);
+                Files.createDirectories(folder);
+                for (boolean sudah : new boolean[]{true, false}) {
+                    Path file = folder.resolve(sudah ? "sudah-wa.db" : "belum-wa.db");
+                    Set<String> hidden = new LinkedHashSet<>();
+                    read(file, hidden, new LinkedHashMap<>());
+                    hidden.addAll((sudah ? allYes : allNo).getOrDefault(device, new LinkedHashSet<>()));
+                    write(file, hidden, Collections.emptyMap());
+                }
+            }
+            openDate(activeDate);
+            refresh();
+            count.setText("Tabel " + devices.size() + " device tanggal " + activeDate + " dikosongkan  ·  data tetap di database");
+        } catch (IOException ex) { error("Gagal mengosongkan tabel device: " + ex.getMessage()); }
+    }
+
+    /** Tampilkan lagi semua nomor yang disembunyikan, di semua device, pada tanggal aktif. */
+    private void restoreAllDeviceHistory() {
+        Path root = directory.resolve("riwayat-tersembunyi");
+        int restored = 0;
+        try {
+            if (Files.isDirectory(root))
+                try (DirectoryStream<Path> devices = Files.newDirectoryStream(root, "device-*")) {
+                    for (Path device : devices)
+                        for (String status : new String[]{"sudah-wa.db", "belum-wa.db"}) {
+                            Path file = device.resolve(activeDate).resolve(status);
+                            if (!Files.exists(file)) continue;
+                            Set<String> hidden = new LinkedHashSet<>();
+                            read(file, hidden, new LinkedHashMap<>());
+                            restored += hidden.size();
+                            write(file, Collections.emptySet(), Collections.emptyMap());
+                        }
+                }
+            openDate(activeDate);
+            refresh();
+            count.setText(restored == 0 ? "Tidak ada nomor tersembunyi pada tanggal " + activeDate
+                : restored + " nomor ditampilkan lagi di semua device  ·  tanggal " + activeDate);
+        } catch (IOException ex) { error("Gagal memulihkan tabel device: " + ex.getMessage()); }
     }
 
     private record NumberRecord(String date, int device, String com, String number, boolean sudah) { }

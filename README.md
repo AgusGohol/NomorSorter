@@ -1,5 +1,10 @@
 # Nomor Sorter — Java siap dijalankan dengan JRE
 
+## Baru di versi 2.13.0
+
+- Di menu **⋯** halaman Input device, "Kosongkan riwayat tanggal ini" diganti **Hapus semua kolom device**: mengosongkan tabel semua device sekaligus pada tanggal yang dipilih. Nomor hanya disembunyikan dari tabel device; database, halaman Belum WA / Sudah WA, dan file Notepad tidak berubah.
+- "Pulihkan riwayat tanggal ini" diganti **Pulihkan semua kolom device**: menampilkan kembali nomor di semua device.
+
 ## Baru di versi 2.12.0
 
 - Tulisan **COM** di tabel halaman Input device dan halaman Belum WA / Sudah WA kini berwarna terang dan berspasi (`COM 7`), sehingga tidak menyatu dengan latar. Database tetap menyimpan `COM7`.
