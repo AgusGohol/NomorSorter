@@ -1,5 +1,13 @@
 # Nomor Sorter — Java siap dijalankan dengan JRE
 
+## Baru di versi 2.14.0 — tampilan liquid glass
+
+- Tampilan baru bergaya **liquid glass**: latar pastel bergradasi, sidebar indigo yang melayang, kartu kaca transparan, tombol berbentuk kapsul, dan judul halaman dengan kata miring bergaya serif.
+- **Kartu ringkasan** di halaman Input device: jumlah Sudah WA, Belum WA, device aktif, dan total nomor (semua device, tanggal yang dipilih). Ringkasan kecil juga ada di bawah sidebar.
+- Tombol **Sortir semua device**: menyortir otomatis kotak input setiap device sekaligus, masing-masing ke device-nya sendiri, lalu menampilkan ringkasan per device.
+- Tab device kini berlabel huruf: **Device A, B, C, …** (setelah Z lanjut AA). Data tetap tersimpan dengan nomor device seperti sebelumnya.
+- Bila clipboard sedang dipakai aplikasi lain, tombol salin menampilkan pesan untuk mencoba lagi.
+
 ## Baru di versi 2.13.0
 
 - Di menu **⋯** halaman Input device, "Kosongkan riwayat tanggal ini" diganti **Hapus semua kolom device**: mengosongkan tabel semua device sekaligus pada tanggal yang dipilih. Nomor hanya disembunyikan dari tabel device; database, halaman Belum WA / Sudah WA, dan file Notepad tidak berubah.

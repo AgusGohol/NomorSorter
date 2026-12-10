@@ -18,28 +18,36 @@ import java.util.regex.*;
 
 public class NomorSorter extends JFrame {
     // Naikkan bersama berkas VERSION setiap rilis; tag GitHub memakai format v<versi>.
-    static final String APP_VERSION = "2.13.0";
+    static final String APP_VERSION = "2.14.0";
     private static java.nio.channels.FileLock appLock;
     private static final String UPDATE_REPO = "AgusGohol/NomorSorter";
-    // Palet: satu warna aksen (hijau) di atas permukaan biru gelap netral.
-    static final Color BACKGROUND = new Color(11, 18, 32);
-    static final Color SIDEBAR = new Color(14, 22, 38);
-    static final Color PANEL = new Color(16, 25, 42);
-    static final Color INPUT = new Color(11, 18, 32);
-    static final Color HOVER = new Color(26, 39, 61);
-    static final Color ROW_LINE = new Color(24, 35, 54);
-    static final Color ROW_SELECTED = new Color(22, 52, 76);
-    static final Color TEXT = new Color(230, 237, 246);
-    static final Color MUTED = new Color(150, 164, 186);
-    static final Color SUBTLE = new Color(100, 117, 142);
-    static final Color ACCENT = new Color(47, 191, 143);
-    static final Color ON_ACCENT = new Color(6, 38, 27);
-    static final Color BORDER = new Color(31, 44, 65);
-    static final Color BORDER_STRONG = new Color(42, 58, 84);
-    static final Color DANGER = new Color(240, 104, 110);
+    // Palet "liquid glass": latar pastel bergradasi, kartu kaca putih transparan, aksen indigo-ungu, sidebar indigo.
+    static final Color BACKGROUND = new Color(236, 238, 250);
+    static final Color SIDEBAR = new Color(56, 62, 158);
+    static final Color SIDEBAR_END = new Color(88, 72, 184);
+    static final Color SIDE_TEXT = new Color(240, 242, 255);
+    static final Color SIDE_MUTED = new Color(186, 192, 240);
+    static final Color PANEL = new Color(250, 250, 255);
+    static final Color GLASS = new Color(255, 255, 255, 168);
+    static final Color GLASS_EDGE = new Color(255, 255, 255, 235);
+    static final Color INPUT = new Color(255, 255, 255, 210);
+    static final Color HOVER = new Color(234, 236, 253);
+    static final Color ROW_LINE = new Color(224, 228, 243);
+    static final Color ROW_SELECTED = new Color(222, 227, 255);
+    static final Color TEXT = new Color(27, 31, 59);
+    static final Color MUTED = new Color(86, 94, 124);
+    static final Color SUBTLE = new Color(128, 136, 165);
+    static final Color ACCENT = new Color(82, 92, 230);
+    static final Color ACCENT_2 = new Color(132, 86, 232);
+    static final Color ON_ACCENT = Color.WHITE;
+    static final Color SUCCESS = new Color(18, 156, 116);
+    static final Color BORDER = new Color(222, 226, 242);
+    static final Color BORDER_STRONG = new Color(206, 211, 234);
+    static final Color DANGER = new Color(212, 58, 84);
     private static final String FONT_NAME = availableFont("Segoe UI", "SansSerif");
     private static final String FONT_STRONG = availableFont("Segoe UI Semibold", FONT_NAME);
     private static final String FONT_MONO = availableFont("Consolas", "Monospaced");
+    private static final String FONT_SERIF = availableFont("Georgia", "Serif");
     private static final String ICON_FONT = availableFont("Segoe Fluent Icons", availableFont("Segoe MDL2 Assets", null));
     private final Path directory = Paths.get("data");
     private Path yesFile, noFile;
@@ -49,17 +57,19 @@ public class NomorSorter extends JFrame {
     private int deviceCount = 5;
     private final List<String> drafts = new ArrayList<>();
     private final List<String> deviceDates = new ArrayList<>();
-    private final JPanel devicesPanel = new JPanel(new WrapLayout(FlowLayout.LEFT, 8, 6));
+    private final JPanel devicesPanel = new Capsule(new WrapLayout(FlowLayout.LEFT, 4, 4));
     private ButtonGroup deviceGroup = new ButtonGroup();
     private boolean updatingDates;
     private final JComboBox<String> datePicker = new JComboBox<>();
     private final LinkedHashSet<String> yes = new LinkedHashSet<>(), no = new LinkedHashSet<>();
     private final LinkedHashSet<String> hiddenYes = new LinkedHashSet<>(), hiddenNo = new LinkedHashSet<>();
     private final Map<String, String> yesCom = new LinkedHashMap<>(), noCom = new LinkedHashMap<>();
-    private final JTextArea input = new HintTextArea("Tempel baris data, contoh:  COM7  XL Axiata  083172103663  -51  on  69  1 | wa", 5, 42);
+    private final JTextArea input = new HintTextArea("Tempel baris data, contoh:  COM7  XL Axiata  083172103663  -51  on  69  1 | wa", 3, 42);
     private final JTextField search = new HintTextField("Cari nomor", 14);
     private final JLabel count = new JLabel();
     private final JLabel pageSubtitle = new JLabel();
+    private final JLabel[] statValues = new JLabel[4], statNotes = new JLabel[4];
+    private final JLabel sideDevices = new JLabel(), sideNumbers = new JLabel();
     private final JToggleButton[] segments = new JToggleButton[2];
     private JToggleButton navDevices;
     private final JTabbedPane tabs = new JTabbedPane();
@@ -104,24 +114,27 @@ public class NomorSorter extends JFrame {
         }
         writeAllTextFiles();
         setDefaultCloseOperation(EXIT_ON_CLOSE);
-        setMinimumSize(new Dimension(1000, 680));
-        setSize(1240, 800);
+        Rectangle screen = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        setMinimumSize(new Dimension(Math.min(1100, screen.width), Math.min(720, screen.height)));
+        setSize(Math.min(1360, screen.width), Math.min(900, screen.height));
         setLocationRelativeTo(null);
         getContentPane().setBackground(BACKGROUND);
 
-        JPanel root = new JPanel(new BorderLayout());
-        root.setBackground(BACKGROUND);
+        JPanel root = new GlassBackground(new BorderLayout());
+        root.setBorder(BorderFactory.createEmptyBorder(14, 14, 14, 0));
         setContentPane(root);
 
-        // ----- Sisi kiri: nama aplikasi, navigasi, pembaruan -----
-        JPanel sidebar = new JPanel();
+        // ----- Sisi kiri: sidebar indigo yang "melayang": nama aplikasi, navigasi, pembaruan -----
+        JPanel sidebar = new FloatingSidebar();
         sidebar.setLayout(new BoxLayout(sidebar, BoxLayout.Y_AXIS));
-        sidebar.setBackground(SIDEBAR);
-        sidebar.setPreferredSize(new Dimension(212, 0));
-        sidebar.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 0, 0, 1, BORDER),
-            BorderFactory.createEmptyBorder(20, 12, 14, 12)));
-        JPanel brand = row(10, new LogoBadge(), label("Nomor Sorter", true, 15, TEXT));
-        brand.setBorder(BorderFactory.createEmptyBorder(0, 6, 0, 0));
+        sidebar.setPreferredSize(new Dimension(236, 0));
+        sidebar.setBorder(BorderFactory.createEmptyBorder(22, 16, 18, 16));
+        JPanel brandText = new JPanel(new GridLayout(2, 1, 0, 0));
+        brandText.setOpaque(false);
+        brandText.add(label("Nomor Sorter", true, 16, SIDE_TEXT));
+        brandText.add(label("Sudah WA · Belum WA", false, 11, SIDE_MUTED));
+        JPanel brand = row(12, new LogoBadge(), brandText);
+        brand.setBorder(BorderFactory.createEmptyBorder(0, 4, 0, 0));
         addToSidebar(sidebar, brand);
         sidebar.add(Box.createVerticalStrut(26));
         addToSidebar(sidebar, sidebarSection("Kerja"));
@@ -167,8 +180,29 @@ public class NomorSorter extends JFrame {
             checkUpdate.addActionListener(e -> checkForUpdates(true));
             addToSidebar(sidebar, checkUpdate);
         }
-        JLabel versionLabel = label("Versi " + APP_VERSION + (extraPage != null ? " · pribadi" : ""), false, 11, SUBTLE);
-        versionLabel.setBorder(BorderFactory.createEmptyBorder(6, 12, 0, 0));
+        // Kartu kecil di bawah sidebar: jumlah device dan nomor pada tanggal aktif.
+        JPanel stats = new JPanel(new GridLayout(2, 2, 0, 0)) {
+            @Override protected void paintComponent(Graphics g) {
+                Graphics2D graphics = smooth(g);
+                graphics.setColor(new Color(255, 255, 255, 26));
+                graphics.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 18, 18);
+                graphics.setColor(new Color(255, 255, 255, 50));
+                graphics.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 18, 18);
+                graphics.dispose();
+            }
+        };
+        stats.setOpaque(false);
+        stats.setBorder(BorderFactory.createEmptyBorder(10, 14, 10, 14));
+        sideDevices.setFont(font(true, 18)); sideDevices.setForeground(SIDE_TEXT);
+        sideNumbers.setFont(font(true, 18)); sideNumbers.setForeground(new Color(140, 240, 200));
+        sideNumbers.setHorizontalAlignment(SwingConstants.RIGHT);
+        JLabel devicesCaption = label("Device", false, 11, SIDE_MUTED), numbersCaption = label("Nomor hari ini", false, 11, SIDE_MUTED);
+        numbersCaption.setHorizontalAlignment(SwingConstants.RIGHT);
+        stats.add(sideDevices); stats.add(sideNumbers); stats.add(devicesCaption); stats.add(numbersCaption);
+        sidebar.add(Box.createVerticalStrut(10));
+        addToSidebar(sidebar, stats);
+        JLabel versionLabel = label("Nomor Sorter  ·  v" + APP_VERSION + (extraPage != null ? " pribadi" : ""), false, 11, SIDE_MUTED);
+        versionLabel.setBorder(BorderFactory.createEmptyBorder(10, 6, 0, 0));
         addToSidebar(sidebar, versionLabel);
         root.add(sidebar, BorderLayout.WEST);
 
@@ -191,14 +225,14 @@ public class NomorSorter extends JFrame {
         JPanel header = pageHeader("Input device", pageSubtitle, row(6, datePicker, manualDate));
 
         devicesPanel.setOpaque(false);
-        devicesPanel.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, BORDER));
+        devicesPanel.setBorder(BorderFactory.createEmptyBorder(1, 2, 1, 2));
         rebuildDeviceButtons();
 
         input.setLineWrap(true); input.setWrapStyleWord(true);
         JScrollPane inputScroll = new JScrollPane(input);
         inputScroll.setBorder(BorderFactory.createEmptyBorder());
         inputScroll.getViewport().setBackground(PANEL);
-        inputScroll.setPreferredSize(new Dimension(400, 104));
+        inputScroll.setPreferredSize(new Dimension(400, 78));
         JButton autoSort = primary("Sortir otomatis");
         autoSort.setToolTipText("Baris yang bertuliskan \"wa\" masuk Sudah WA, selebihnya masuk Belum WA");
         JButton addYes = secondary("Ke Sudah WA", (char) 0);
@@ -206,6 +240,9 @@ public class NomorSorter extends JFrame {
         JButton importFile = ghost("Impor file", IC_IMPORT);
         importFile.setToolTipText("Isi kotak input dari berkas TXT atau CSV");
         autoSort.addActionListener(e -> sortAutomatically());
+        JButton sortAll = secondary("Sortir semua device", (char) 0);
+        sortAll.setToolTipText("Sortir otomatis kotak input setiap device sekaligus, masing-masing ke device-nya sendiri");
+        sortAll.addActionListener(e -> sortAllDevices());
         addYes.addActionListener(e -> add(input.getText(), true));
         addNo.addActionListener(e -> add(input.getText(), false));
         importFile.addActionListener(e -> importText());
@@ -213,7 +250,7 @@ public class NomorSorter extends JFrame {
         inputBar.setOpaque(false);
         inputBar.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, BORDER),
             BorderFactory.createEmptyBorder(10, 12, 10, 12)));
-        inputBar.add(row(8, autoSort, addYes, addNo), BorderLayout.WEST);
+        inputBar.add(row(8, autoSort, sortAll, addYes, addNo), BorderLayout.WEST);
         inputBar.add(importFile, BorderLayout.EAST);
         JPanel inputCard = card(new BorderLayout());
         inputCard.add(inputScroll, BorderLayout.CENTER);
@@ -222,9 +259,16 @@ public class NomorSorter extends JFrame {
         JPanel north = new JPanel();
         north.setLayout(new BoxLayout(north, BoxLayout.Y_AXIS));
         north.setOpaque(false);
-        for (JComponent part : new JComponent[]{header, devicesPanel, inputCard}) {
+        // Kartu ringkasan angka (tanggal aktif, semua device).
+        JPanel statsRow = new JPanel(new GridLayout(1, 4, 14, 0));
+        statsRow.setOpaque(false);
+        statsRow.add(statCard(0, "Sudah WA", IC_DONE, new Color(90, 200, 160)));
+        statsRow.add(statCard(1, "Belum WA", IC_PENDING, new Color(120, 132, 240)));
+        statsRow.add(statCard(2, "Device aktif", IC_DEVICE, new Color(176, 130, 240)));
+        statsRow.add(statCard(3, "Total nomor", IC_INPUT, new Color(110, 220, 230)));
+        for (JComponent part : new JComponent[]{header, statsRow, devicesPanel, inputCard}) {
             part.setAlignmentX(Component.LEFT_ALIGNMENT);
-            if (north.getComponentCount() > 0) north.add(Box.createVerticalStrut(part == devicesPanel ? 16 : 14));
+            if (north.getComponentCount() > 0) north.add(Box.createVerticalStrut(part == statsRow ? 16 : 12));
             north.add(part);
         }
 
@@ -256,8 +300,8 @@ public class NomorSorter extends JFrame {
             @Override protected void paintContentBorder(Graphics g, int placement, int selected) { }
         });
         tabs.setOpaque(false);
-        JPanel segmentBar = card(new FlowLayout(FlowLayout.LEFT, 2, 0));
-        segmentBar.setBorder(BorderFactory.createEmptyBorder(3, 2, 3, 2));
+        JPanel segmentBar = new Capsule(new FlowLayout(FlowLayout.LEFT, 2, 0));
+        segmentBar.setBorder(BorderFactory.createEmptyBorder(3, 3, 3, 3));
         ButtonGroup segmentGroup = new ButtonGroup();
         for (int i = 0; i < 2; i++) {
             final int index = i;
@@ -311,7 +355,7 @@ public class NomorSorter extends JFrame {
         devicePage.add(results, BorderLayout.CENTER);
         devicePage.add(actionBar, BorderLayout.SOUTH);
         pages.setOpaque(false);
-        pages.setBorder(BorderFactory.createEmptyBorder(22, 28, 18, 28));
+        pages.setBorder(BorderFactory.createEmptyBorder(6, 26, 2, 26));
         pages.add(devicePage, "devices");
         pages.add(createDatabasePage(false), "belum");
         pages.add(createDatabasePage(true), "sudah");
@@ -334,23 +378,117 @@ public class NomorSorter extends JFrame {
     }
 
     private static JLabel sidebarSection(String text) {
-        JLabel section = label(text, false, 11, SUBTLE);
-        section.setBorder(BorderFactory.createEmptyBorder(0, 10, 6, 0));
+        JLabel section = label(text.toUpperCase(Locale.ROOT), true, 10, SIDE_MUTED);
+        section.setBorder(BorderFactory.createEmptyBorder(0, 12, 8, 0));
         return section;
     }
 
     private static class LogoBadge extends JComponent {
-        LogoBadge() { setPreferredSize(new Dimension(28, 28)); }
+        LogoBadge() { setPreferredSize(new Dimension(38, 38)); }
         @Override protected void paintComponent(Graphics g) {
             Graphics2D graphics = smooth(g);
-            graphics.setColor(ACCENT);
-            graphics.fillRoundRect(0, 0, 28, 28, 9, 9);
-            graphics.setColor(ON_ACCENT);
-            graphics.setFont(font(true, 12));
+            graphics.setPaint(new GradientPaint(0, 0, new Color(120, 170, 255), 38, 38, new Color(170, 120, 255)));
+            graphics.fillRoundRect(0, 0, 38, 38, 14, 14);
+            graphics.setPaint(new GradientPaint(0, 0, new Color(255, 255, 255, 120), 0, 19, new Color(255, 255, 255, 0)));
+            graphics.fillRoundRect(1, 1, 36, 19, 14, 14);
+            graphics.setColor(new Color(255, 255, 255, 140));
+            graphics.drawRoundRect(0, 0, 37, 37, 14, 14);
+            graphics.setColor(Color.WHITE);
+            graphics.setFont(font(true, 14));
             FontMetrics metrics = graphics.getFontMetrics();
-            graphics.drawString("NS", (28 - metrics.stringWidth("NS")) / 2, (28 - metrics.getHeight()) / 2 + metrics.getAscent());
+            graphics.drawString("NS", (38 - metrics.stringWidth("NS")) / 2, (38 - metrics.getHeight()) / 2 + metrics.getAscent());
             graphics.dispose();
         }
+    }
+
+    /** Latar jendela: gradasi pastel dengan "gumpalan" cahaya lembut (lavender, mint, peach, ungu muda). */
+    private static class GlassBackground extends JPanel {
+        GlassBackground(LayoutManager layout) { super(layout); setOpaque(true); }
+        @Override protected void paintComponent(Graphics g) {
+            Graphics2D graphics = smooth(g);
+            int w = getWidth(), h = getHeight();
+            graphics.setPaint(new GradientPaint(0, 0, new Color(222, 225, 252), w, h, new Color(226, 246, 244)));
+            graphics.fillRect(0, 0, w, h);
+            blob(graphics, w * 0.30f, h * 0.02f, w * 0.50f, new Color(190, 194, 255, 190));
+            blob(graphics, w * 0.98f, h * 0.30f, w * 0.42f, new Color(168, 238, 226, 200));
+            blob(graphics, w * 0.55f, h * 1.02f, w * 0.48f, new Color(255, 212, 196, 170));
+            blob(graphics, w * 0.90f, h * 0.98f, w * 0.30f, new Color(238, 196, 255, 160));
+            blob(graphics, w * 0.05f, h * 0.70f, w * 0.30f, new Color(206, 214, 255, 150));
+            graphics.dispose();
+        }
+        private static void blob(Graphics2D graphics, float x, float y, float radius, Color color) {
+            graphics.setPaint(new RadialGradientPaint(x, y, Math.max(1, radius), new float[]{0f, 1f},
+                new Color[]{color, new Color(color.getRed(), color.getGreen(), color.getBlue(), 0)}));
+            graphics.fillRect(0, 0, Short.MAX_VALUE, Short.MAX_VALUE);
+        }
+    }
+
+    /** Sidebar indigo membulat dengan kilau dan bayangan, seolah melayang di atas latar. */
+    private static class FloatingSidebar extends JPanel {
+        FloatingSidebar() { setOpaque(false); }
+        @Override protected void paintComponent(Graphics g) {
+            Graphics2D graphics = smooth(g);
+            int w = getWidth(), h = getHeight(), arc = 30;
+            for (int i = 0; i < 4; i++) {
+                graphics.setColor(new Color(40, 40, 120, 14 - i * 3));
+                graphics.fillRoundRect(i, 3 + i * 2, w - 1 - i * 2, h - 4 - i * 2, arc, arc);
+            }
+            graphics.setPaint(new GradientPaint(0, 0, SIDEBAR, w * 0.4f, h, SIDEBAR_END));
+            graphics.fillRoundRect(0, 0, w - 1, h - 6, arc, arc);
+            graphics.setPaint(new RadialGradientPaint(w * 0.2f, 0, w, new float[]{0f, 1f},
+                new Color[]{new Color(255, 255, 255, 46), new Color(255, 255, 255, 0)}));
+            graphics.fillRoundRect(0, 0, w - 1, h - 6, arc, arc);
+            graphics.setColor(new Color(255, 255, 255, 60));
+            graphics.drawRoundRect(0, 0, w - 1, h - 6, arc, arc);
+            graphics.dispose();
+        }
+    }
+
+    private JPanel statCard(int index, String title, char glyph, Color tint) {
+        JPanel card = glassCard(new BorderLayout(0, 6), tint);
+        card.setBorder(BorderFactory.createCompoundBorder(card.getBorder(), BorderFactory.createEmptyBorder(14, 18, 12, 18)));
+        JLabel chip = new JLabel(new GlyphIcon(glyph, 14, tint.darker())) {
+            @Override protected void paintComponent(Graphics g) {
+                Graphics2D graphics = smooth(g);
+                graphics.setColor(new Color(tint.getRed(), tint.getGreen(), tint.getBlue(), 70));
+                graphics.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 12, 12);
+                graphics.dispose();
+                super.paintComponent(g);
+            }
+        };
+        chip.setPreferredSize(new Dimension(30, 30));
+        chip.setHorizontalAlignment(SwingConstants.CENTER);
+        JPanel head = row(10, chip, label(title, true, 13, MUTED));
+        statValues[index] = label("0", true, 26, TEXT);
+        statNotes[index] = label("", false, 11, SUBTLE);
+        card.add(head, BorderLayout.NORTH);
+        card.add(statValues[index], BorderLayout.CENTER);
+        card.add(statNotes[index], BorderLayout.SOUTH);
+        return card;
+    }
+
+    /** Angka kartu ringkasan dan sidebar: dihitung dari database tanggal aktif, semua device. */
+    private void updateStats() {
+        if (statValues[0] == null) return;
+        Map<Integer, LinkedHashSet<String>> allYes = new TreeMap<>(), allNo = new TreeMap<>();
+        try {
+            readShared(directory.resolve(activeDate).resolve("sudah-wa.db"), allYes, new TreeMap<>());
+            readShared(directory.resolve(activeDate).resolve("belum-wa.db"), allNo, new TreeMap<>());
+        } catch (IOException ex) { return; }
+        int sudah = allYes.values().stream().mapToInt(Set::size).sum(), belum = allNo.values().stream().mapToInt(Set::size).sum();
+        Set<Integer> devices = new TreeSet<>(allYes.keySet());
+        devices.addAll(allNo.keySet());
+        devices.removeIf(d -> allYes.getOrDefault(d, new LinkedHashSet<>()).isEmpty() && allNo.getOrDefault(d, new LinkedHashSet<>()).isEmpty());
+        statValues[0].setText(String.valueOf(sudah));
+        statValues[1].setText(String.valueOf(belum));
+        statValues[2].setText(devices.size() + " / " + deviceCount);
+        statValues[3].setText(String.valueOf(sudah + belum));
+        statNotes[0].setText("semua device");
+        statNotes[1].setText("semua device");
+        statNotes[2].setText("device berisi nomor");
+        statNotes[3].setText(longDate(activeDate));
+        sideDevices.setText(String.valueOf(deviceCount));
+        sideNumbers.setText(String.valueOf(sudah + belum));
     }
 
     // FlowLayout yang memindahkan tombol ke baris baru bila device terlalu banyak untuk satu baris.
@@ -403,7 +541,7 @@ public class NomorSorter extends JFrame {
     private static Graphics2D smooth(Graphics g) {
         Graphics2D graphics = (Graphics2D) g.create();
         graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        graphics.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_LCD_HRGB);
+        graphics.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         return graphics;
     }
 
@@ -443,26 +581,53 @@ public class NomorSorter extends JFrame {
         @Override public void paint(Graphics g, JComponent component) {
             AbstractButton button = (AbstractButton) component;
             ButtonModel model = button.getModel();
-            boolean hover = model.isRollover() && button.isEnabled(), pressed = model.isPressed();
+            boolean hover = model.isRollover() && button.isEnabled(), pressed = model.isPressed(), on = button.isSelected();
             Graphics2D graphics = smooth(g);
-            int w = component.getWidth(), h = component.getHeight();
-            Color fill = null, stroke = null;
+            int w = component.getWidth(), h = component.getHeight(), arc = h;   // kapsul penuh
             switch (kind) {
-                case PRIMARY -> fill = pressed ? ACCENT.darker() : hover ? new Color(66, 207, 160) : ACCENT;
-                case SECONDARY -> { stroke = hover ? new Color(58, 77, 108) : BORDER_STRONG; if (hover || pressed) fill = HOVER; }
-                case GHOST -> { if (hover || pressed || button.isSelected()) fill = HOVER; }
-                case NAV -> { if (button.isSelected()) fill = HOVER; else if (hover) fill = new Color(20, 31, 50); }
-                case SEGMENT -> { if (button.isSelected()) fill = HOVER; }
-                case TAB -> { }
+                case PRIMARY -> {
+                    // Kapsul gradien indigo→ungu dengan bayangan lembut berwarna.
+                    graphics.setColor(new Color(82, 92, 230, pressed ? 40 : 70));
+                    graphics.fillRoundRect(2, 4, w - 5, h - 5, arc, arc);
+                    Color a = hover ? ACCENT.brighter() : ACCENT, b = hover ? ACCENT_2.brighter() : ACCENT_2;
+                    graphics.setPaint(new GradientPaint(0, 0, pressed ? a.darker() : a, w, h, pressed ? b.darker() : b));
+                    graphics.fillRoundRect(0, 0, w - 1, h - 3, arc, arc);
+                    graphics.setPaint(new GradientPaint(0, 0, new Color(255, 255, 255, 90), 0, h / 2f, new Color(255, 255, 255, 0)));
+                    graphics.fillRoundRect(1, 1, w - 3, h / 2, arc, arc);
+                }
+                case SECONDARY -> {
+                    graphics.setColor(new Color(60, 70, 140, 18));
+                    graphics.fillRoundRect(1, 3, w - 3, h - 4, arc, arc);
+                    graphics.setColor(new Color(255, 255, 255, pressed ? 255 : hover ? 245 : 200));
+                    graphics.fillRoundRect(0, 0, w - 1, h - 3, arc, arc);
+                    graphics.setColor(hover ? BORDER_STRONG : GLASS_EDGE);
+                    graphics.drawRoundRect(0, 0, w - 1, h - 3, arc, arc);
+                }
+                case GHOST -> {
+                    if (hover || pressed || on) { graphics.setColor(new Color(255, 255, 255, 170)); graphics.fillRoundRect(0, 0, w - 1, h - 1, arc, arc); }
+                }
+                case NAV -> {
+                    if (on) {
+                        graphics.setColor(new Color(20, 20, 80, 50));
+                        graphics.fillRoundRect(1, 3, w - 3, h - 3, arc, arc);
+                        graphics.setColor(new Color(255, 255, 255, 248));
+                        graphics.fillRoundRect(0, 0, w - 1, h - 3, arc, arc);
+                    } else if (hover) { graphics.setColor(new Color(255, 255, 255, 30)); graphics.fillRoundRect(0, 0, w - 1, h - 3, arc, arc); }
+                }
+                case SEGMENT, TAB -> {
+                    if (on) {
+                        graphics.setColor(new Color(60, 70, 140, 26));
+                        graphics.fillRoundRect(1, 2, w - 3, h - 2, arc, arc);
+                        graphics.setColor(Color.WHITE);
+                        graphics.fillRoundRect(0, 0, w - 1, h - 2, arc, arc);
+                    } else if (hover) { graphics.setColor(new Color(255, 255, 255, 120)); graphics.fillRoundRect(0, 0, w - 1, h - 2, arc, arc); }
+                }
             }
-            if (fill != null) { graphics.setColor(fill); graphics.fillRoundRect(0, 0, w - 1, h - 1, 8, 8); }
-            if (stroke != null) { graphics.setColor(stroke); graphics.drawRoundRect(0, 0, w - 1, h - 1, 8, 8); }
-            if (kind == Kind.TAB && button.isSelected()) { graphics.setColor(ACCENT); graphics.fillRect(6, h - 2, w - 12, 2); }
             graphics.dispose();
             Color base = button.getClientProperty("baseColor") instanceof Color c ? c : TEXT;
             if (kind == Kind.PRIMARY) button.setForeground(ON_ACCENT);
-            else if (kind == Kind.TAB || kind == Kind.SEGMENT || kind == Kind.NAV)
-                button.setForeground(button.isSelected() || hover ? TEXT : MUTED);
+            else if (kind == Kind.NAV) button.setForeground(on ? TEXT : hover ? SIDE_TEXT : SIDE_MUTED);
+            else if (kind == Kind.TAB || kind == Kind.SEGMENT) button.setForeground(on || hover ? TEXT : MUTED);
             else button.setForeground(base);
             super.paint(g, component);
         }
@@ -483,10 +648,11 @@ public class NomorSorter extends JFrame {
         b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         if (glyph != 0) { b.setIcon(new GlyphIcon(glyph, 14)); b.setIconTextGap(8); }
         switch (kind) {
-            case NAV -> { b.setHorizontalAlignment(SwingConstants.LEFT); b.setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10)); }
-            case TAB -> b.setBorder(BorderFactory.createEmptyBorder(8, 12, 10, 12));
-            case SEGMENT -> b.setBorder(BorderFactory.createEmptyBorder(6, 14, 6, 14));
-            default -> b.setBorder(BorderFactory.createEmptyBorder(7, b.getText().isEmpty() ? 9 : 13, 7, b.getText().isEmpty() ? 9 : 13));
+            case NAV -> { b.setHorizontalAlignment(SwingConstants.LEFT); b.setBorder(BorderFactory.createEmptyBorder(9, 14, 11, 14)); }
+            case TAB -> b.setBorder(BorderFactory.createEmptyBorder(7, 16, 9, 16));
+            case SEGMENT -> b.setBorder(BorderFactory.createEmptyBorder(6, 16, 8, 16));
+            case PRIMARY, SECONDARY -> b.setBorder(BorderFactory.createEmptyBorder(8, b.getText().isEmpty() ? 11 : 18, 11, b.getText().isEmpty() ? 11 : 18));
+            default -> b.setBorder(BorderFactory.createEmptyBorder(8, b.getText().isEmpty() ? 10 : 14, 8, b.getText().isEmpty() ? 10 : 14));
         }
         return b;
     }
@@ -508,7 +674,7 @@ public class NomorSorter extends JFrame {
         }
         @Override public void paintBorder(Component c, Graphics g, int x, int y, int w, int h) {
             Graphics2D graphics = smooth(g);
-            graphics.setColor(c.hasFocus() && c instanceof JTextComponent ? new Color(47, 191, 143, 150) : color);
+            graphics.setColor(c.hasFocus() && c instanceof JTextComponent ? new Color(82, 92, 230, 160) : color);
             graphics.drawRoundRect(x, y, w - 1, h - 1, radius, radius);
             graphics.dispose();
         }
@@ -516,7 +682,7 @@ public class NomorSorter extends JFrame {
         @Override public boolean isBorderOpaque() { return false; }
     }
 
-    private static javax.swing.border.Border fieldBorder(int leftPadding) { return new RoundBorder(BORDER_STRONG, 8, 6, leftPadding, 6, 10); }
+    private static javax.swing.border.Border fieldBorder(int leftPadding) { return new RoundBorder(GLASS_EDGE, 30, 6, leftPadding, 6, 12); }
 
     private static class HintTextField extends JTextField {
         private final String hint;
@@ -530,12 +696,12 @@ public class NomorSorter extends JFrame {
         @Override protected void paintComponent(Graphics g) {
             Graphics2D graphics = smooth(g);
             graphics.setColor(getBackground());
-            graphics.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 8, 8);
+            graphics.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, getHeight(), getHeight());
             graphics.dispose();
             super.paintComponent(g);
             graphics = smooth(g);
             Insets insets = getInsets();
-            if (ICON_FONT != null) new GlyphIcon(IC_SEARCH, 12, SUBTLE).paintIcon(this, graphics, 10, (getHeight() - 14) / 2);
+            if (ICON_FONT != null) new GlyphIcon(IC_SEARCH, 12, SUBTLE).paintIcon(this, graphics, 12, (getHeight() - 14) / 2);
             if (getText().isEmpty()) {
                 graphics.setColor(SUBTLE);
                 graphics.setFont(getFont());
@@ -591,19 +757,17 @@ public class NomorSorter extends JFrame {
     }
 
     private static class ThinScrollBarUI extends javax.swing.plaf.basic.BasicScrollBarUI {
-        @Override protected void configureScrollBarColors() { trackColor = PANEL; thumbColor = BORDER_STRONG; }
+        @Override protected void configureScrollBarColors() { trackColor = PANEL; thumbColor = new Color(186, 192, 226); }
         @Override protected JButton createDecreaseButton(int orientation) { return zeroButton(); }
         @Override protected JButton createIncreaseButton(int orientation) { return zeroButton(); }
         private static JButton zeroButton() { JButton b = new JButton(); b.setPreferredSize(new Dimension(0, 0)); return b; }
         @Override protected void paintTrack(Graphics g, JComponent c, Rectangle r) {
-            // Selalu warna kartu: latar JScrollPane bawaan Windows berwarna putih.
-            g.setColor(PANEL);
-            g.fillRect(r.x, r.y, r.width, r.height);
+            // Lintasan transparan agar kaca di belakangnya tetap terlihat.
         }
         @Override protected void paintThumb(Graphics g, JComponent c, Rectangle r) {
             if (r.isEmpty()) return;
             Graphics2D graphics = smooth(g);
-            graphics.setColor(isThumbRollover() ? new Color(62, 82, 113) : thumbColor);
+            graphics.setColor(isThumbRollover() ? new Color(150, 158, 210) : thumbColor);
             graphics.fillRoundRect(r.x + 3, r.y + 3, r.width - 6, r.height - 6, 6, 6);
             graphics.dispose();
         }
@@ -621,7 +785,7 @@ public class NomorSorter extends JFrame {
         @Override public void paint(Graphics g, JComponent c) {
             Graphics2D graphics = smooth(g);
             graphics.setColor(INPUT);
-            graphics.fillRoundRect(0, 0, c.getWidth() - 1, c.getHeight() - 1, 8, 8);
+            graphics.fillRoundRect(0, 0, c.getWidth() - 1, c.getHeight() - 1, c.getHeight(), c.getHeight());
             graphics.dispose();
             super.paint(g, c);
         }
@@ -686,32 +850,126 @@ public class NomorSorter extends JFrame {
         return more;
     }
 
-    /** Kartu: latar sedikit lebih terang dengan garis tepi tipis; isi dipotong mengikuti sudut membulat. */
-    static JPanel card(LayoutManager layout) {
+    /** Kartu kaca: putih transparan, kilau di bagian atas, tepi putih tipis, dan bayangan lembut. */
+    static JPanel card(LayoutManager layout) { return glassCard(layout, null); }
+
+    /** tint: warna samar yang mengalir dari kiri atas ke kanan bawah (null = kaca putih biasa). */
+    static JPanel glassCard(LayoutManager layout, Color tint) {
+        final int arc = 24, shadow = 6;
         JPanel panel = new JPanel(layout) {
             @Override protected void paintComponent(Graphics g) {
                 Graphics2D graphics = smooth(g);
-                graphics.setColor(getBackground());
-                graphics.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 12, 12);
+                int w = getWidth(), h = getHeight() - shadow;
+                for (int i = 0; i < 3; i++) {   // bayangan bertingkat
+                    graphics.setColor(new Color(70, 80, 160, 10 - i * 2));
+                    graphics.fillRoundRect(i, 2 + i * 2, w - 1 - i * 2, h, arc, arc);
+                }
+                graphics.setColor(GLASS);
+                graphics.fillRoundRect(0, 0, w - 1, h - 1, arc, arc);
+                if (tint != null) {
+                    graphics.setPaint(new GradientPaint(0, 0, new Color(tint.getRed(), tint.getGreen(), tint.getBlue(), 0),
+                        w, h, new Color(tint.getRed(), tint.getGreen(), tint.getBlue(), 120)));
+                    graphics.fillRoundRect(0, 0, w - 1, h - 1, arc, arc);
+                }
+                graphics.setPaint(new GradientPaint(0, 0, new Color(255, 255, 255, 130), 0, Math.min(90, h * 0.45f), new Color(255, 255, 255, 0)));
+                graphics.fillRoundRect(1, 1, w - 3, Math.min(90, (int) (h * 0.45f)), arc, arc);
                 graphics.dispose();
             }
             @Override protected void paintChildren(Graphics g) {
                 Graphics2D graphics = (Graphics2D) g.create();
-                graphics.clip(new java.awt.geom.RoundRectangle2D.Float(1, 1, getWidth() - 2, getHeight() - 2, 11, 11));
+                graphics.clip(new java.awt.geom.RoundRectangle2D.Float(1, 1, getWidth() - 2, getHeight() - shadow - 2, arc - 1, arc - 1));
                 super.paintChildren(graphics);
                 graphics.dispose();
             }
             @Override protected void paintBorder(Graphics g) {
                 Graphics2D graphics = smooth(g);
-                graphics.setColor(BORDER);
-                graphics.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 12, 12);
+                graphics.setColor(GLASS_EDGE);
+                graphics.setStroke(new BasicStroke(1.2f));
+                graphics.drawRoundRect(0, 0, getWidth() - 1, getHeight() - shadow - 1, arc, arc);
                 graphics.dispose();
             }
         };
         panel.setOpaque(false);
         panel.setBackground(PANEL);
-        panel.setBorder(BorderFactory.createEmptyBorder(1, 1, 1, 1));
+        panel.setBorder(BorderFactory.createEmptyBorder(1, 1, 1 + shadow, 1));
         return panel;
+    }
+
+    /** Kapsul kaca (untuk tab device, segmen, dan breadcrumb). */
+    static class Capsule extends JPanel {
+        Capsule(LayoutManager layout) { super(layout); setOpaque(false); }
+        @Override protected void paintComponent(Graphics g) {
+            Graphics2D graphics = smooth(g);
+            int arc = Math.min(getHeight(), 40);
+            graphics.setColor(new Color(255, 255, 255, 120));
+            graphics.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, arc, arc);
+            graphics.setColor(GLASS_EDGE);
+            graphics.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, arc, arc);
+            graphics.dispose();
+        }
+    }
+
+    /** Judul halaman: kata depan tebal, kata terakhir miring serif bergradasi (mis. "Input" + "device"). */
+    static class TitleLabel extends JComponent {
+        private final String lead, accent;
+        private static final Font LEAD = font(true, 30);
+        private static final Font ACCENT_FONT = new Font(FONT_SERIF, Font.ITALIC, 33);
+        TitleLabel(String text) {
+            int split = text.lastIndexOf(' ');
+            lead = split < 0 ? "" : text.substring(0, split + 1);
+            accent = split < 0 ? text : text.substring(split + 1);
+        }
+        @Override public Dimension getPreferredSize() {
+            FontMetrics a = getFontMetrics(LEAD), b = getFontMetrics(ACCENT_FONT);
+            return new Dimension(a.stringWidth(lead) + b.stringWidth(accent) + 8, Math.max(a.getHeight(), b.getHeight()) + 2);
+        }
+        @Override public Dimension getMaximumSize() { return getPreferredSize(); }
+        @Override protected void paintComponent(Graphics g) {
+            Graphics2D graphics = smooth(g);
+            FontMetrics a = graphics.getFontMetrics(LEAD), b = graphics.getFontMetrics(ACCENT_FONT);
+            int baseline = Math.max(a.getAscent(), b.getAscent());
+            graphics.setFont(LEAD);
+            graphics.setColor(TEXT);
+            graphics.drawString(lead, 0, baseline);
+            int x = a.stringWidth(lead);
+            graphics.setFont(ACCENT_FONT);
+            graphics.setPaint(new GradientPaint(x, 0, ACCENT, x + b.stringWidth(accent), 0, ACCENT_2));
+            graphics.drawString(accent, x, baseline);
+            graphics.dispose();
+        }
+    }
+
+    /** Titik status kecil berwarna. */
+    static JComponent dot(Color color) {
+        return new JComponent() {
+            { setPreferredSize(new Dimension(10, 10)); }
+            @Override protected void paintComponent(Graphics g) {
+                Graphics2D graphics = smooth(g);
+                graphics.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), 60));
+                graphics.fillOval(0, 0, 10, 10);
+                graphics.setColor(color);
+                graphics.fillOval(2, 2, 6, 6);
+                graphics.dispose();
+            }
+        };
+    }
+
+    static JComponent breadcrumb(String title) {
+        Capsule crumb = new Capsule(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        crumb.setBorder(BorderFactory.createEmptyBorder(5, 14, 5, 14));
+        crumb.add(label("Nomor Sorter", false, 12, MUTED));
+        crumb.add(Box.createHorizontalStrut(6));
+        crumb.add(label("›", false, 12, SUBTLE));
+        crumb.add(Box.createHorizontalStrut(6));
+        crumb.add(label(title, true, 12, TEXT));
+        JPanel holder = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        holder.setOpaque(false);
+        holder.add(crumb);
+        holder.add(Box.createHorizontalStrut(12));
+        holder.add(dot(SUCCESS));
+        holder.add(Box.createHorizontalStrut(6));
+        holder.add(label("Tersimpan otomatis", false, 12, MUTED));
+        return holder;
     }
 
     static JPanel row(int gap, Component... components) {
@@ -727,14 +985,20 @@ public class NomorSorter extends JFrame {
     static JPanel pageHeader(String title, JLabel subtitle, Component right) {
         JPanel header = new JPanel(new BorderLayout(16, 0));
         header.setOpaque(false);
-        JPanel titles = new JPanel(new GridLayout(2, 1, 0, 0));
+        JPanel titles = new JPanel();
+        titles.setLayout(new BoxLayout(titles, BoxLayout.Y_AXIS));
         titles.setOpaque(false);
-        titles.add(label(title, true, 20, TEXT));
-        subtitle.setFont(font(false, 12)); subtitle.setForeground(SUBTLE);
-        titles.add(subtitle);
+        JComponent crumb = breadcrumb(title);
+        TitleLabel big = new TitleLabel(title);
+        subtitle.setFont(font(false, 13)); subtitle.setForeground(MUTED);
+        for (JComponent part : new JComponent[]{crumb, big, subtitle}) {
+            part.setAlignmentX(Component.LEFT_ALIGNMENT);
+            if (titles.getComponentCount() > 0) titles.add(Box.createVerticalStrut(part == big ? 10 : 2));
+            titles.add(part);
+        }
         header.add(titles, BorderLayout.WEST);
         if (right != null) {
-            JPanel holder = new JPanel(new GridBagLayout());
+            JPanel holder = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
             holder.setOpaque(false);
             holder.add(right);
             header.add(holder, BorderLayout.EAST);
@@ -747,6 +1011,7 @@ public class NomorSorter extends JFrame {
     }
 
     void styleTable(JTable table) {
+        table.setOpaque(false);
         table.setBackground(PANEL);
         table.setForeground(TEXT);
         table.setSelectionBackground(ROW_SELECTED);
@@ -758,29 +1023,31 @@ public class NomorSorter extends JFrame {
         table.setRowHeight(34);
         table.setFont(font(false, 13));
         table.setFillsViewportHeight(true);
-        table.getTableHeader().setPreferredSize(new Dimension(10, 34));
+        table.getTableHeader().setPreferredSize(new Dimension(10, 38));
+        table.getTableHeader().setUI(new javax.swing.plaf.basic.BasicTableHeaderUI());   // gaya Windows menggambar latar abu-abu
+        table.getTableHeader().setOpaque(false);
         table.getTableHeader().setBackground(PANEL);
         table.getTableHeader().setReorderingAllowed(false);
         table.getTableHeader().setDefaultRenderer((t, value, selected, focus, row, column) -> {
-            JLabel label = label(String.valueOf(value), false, 12, SUBTLE);
-            label.setOpaque(true);
-            label.setBackground(PANEL);
-            label.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, BORDER),
-                BorderFactory.createEmptyBorder(0, 16, 0, 8)));
+            JLabel label = label(String.valueOf(value), true, 12, SUBTLE);
+            label.setOpaque(false);
+            label.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, ROW_LINE),
+                BorderFactory.createEmptyBorder(0, 18, 0, 8)));
             return label;
         });
         table.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
             @Override public Component getTableCellRendererComponent(JTable t, Object value, boolean selected,
                                                                        boolean focus, int row, int column) {
                 super.getTableCellRendererComponent(t, value, selected, false, row, column);
-                setBackground(selected ? ROW_SELECTED : PANEL);
+                setOpaque(selected);   // baris biasa transparan (kaca terlihat), baris terpilih diberi warna
+                setBackground(ROW_SELECTED);
                 String name = t.getColumnName(column);
                 boolean comColumn = name.equals("COM");
                 // COM ditampilkan terang dan berspasi ("COM 7") agar tidak menyatu dengan latar; data tetap "COM7".
                 if (comColumn && value instanceof String com && com.matches("COM\\d+")) setText("COM " + com.substring(3));
                 setForeground(name.startsWith("Nomor") || (comColumn && !"—".equals(value)) ? TEXT : MUTED);
-                setFont(font(false, 13));
-                setBorder(BorderFactory.createEmptyBorder(0, 16, 0, 8));
+                setFont(font(name.startsWith("Nomor"), 13));
+                setBorder(BorderFactory.createEmptyBorder(0, 18, 0, 8));
                 return this;
             }
         });
@@ -789,10 +1056,20 @@ public class NomorSorter extends JFrame {
     JScrollPane tableScroll(JTable table) {
         JScrollPane scroll = new JScrollPane(table);
         scroll.setBorder(BorderFactory.createEmptyBorder());
-        scroll.getViewport().setBackground(PANEL);
-        JPanel corner = new JPanel(); corner.setBackground(PANEL);
+        glassScroll(scroll);
+        JPanel corner = new JPanel(); corner.setOpaque(false);
         scroll.setCorner(ScrollPaneConstants.UPPER_RIGHT_CORNER, corner);
         return scroll;
+    }
+
+    /** Scroll pane transparan; mode gulir sederhana agar isi transparan tidak meninggalkan bekas saat digulir. */
+    static void glassScroll(JScrollPane scroll) {
+        scroll.setOpaque(false);
+        scroll.getViewport().setOpaque(false);
+        scroll.getViewport().setScrollMode(JViewport.SIMPLE_SCROLL_MODE);
+        if (scroll.getColumnHeader() != null) scroll.getColumnHeader().setOpaque(false);
+        // Kepala kolom tabel baru dibuat saat jendela tampil; buat transparan begitu muncul.
+        scroll.addPropertyChangeListener("columnHeader", e -> { if (scroll.getColumnHeader() != null) scroll.getColumnHeader().setOpaque(false); });
     }
 
     private void styleTree(Component component) {
@@ -801,6 +1078,7 @@ public class NomorSorter extends JFrame {
             if (label.getFont() instanceof javax.swing.plaf.UIResource) label.setFont(font(false, 13));
         }
         if (component instanceof JTextArea area) {
+            area.setOpaque(false);
             area.setBackground(PANEL); area.setForeground(TEXT); area.setCaretColor(ACCENT);
             area.setSelectionColor(ROW_SELECTED); area.setSelectedTextColor(TEXT);
             area.setFont(new Font(FONT_MONO, Font.PLAIN, 13));
@@ -818,7 +1096,7 @@ public class NomorSorter extends JFrame {
             combo.setOpaque(false);
             combo.setBackground(INPUT); combo.setForeground(TEXT);
             combo.setFont(font(false, 13));
-            combo.setBorder(new RoundBorder(BORDER_STRONG, 8, 1, 6, 1, 2));
+            combo.setBorder(new RoundBorder(GLASS_EDGE, 30, 1, 10, 1, 6));
             combo.setRenderer(new DefaultListCellRenderer() {
                 @Override public Component getListCellRendererComponent(JList<?> list, Object value, int index,
                                                                           boolean selected, boolean focused) {
@@ -836,6 +1114,9 @@ public class NomorSorter extends JFrame {
         if (component instanceof JCheckBox box) { box.setIcon(new ChoiceIcon(false)); box.setSelectedIcon(new ChoiceIcon(false)); }
         if (component instanceof JRadioButton radio) { radio.setIcon(new ChoiceIcon(true)); radio.setSelectedIcon(new ChoiceIcon(true)); }
         if (component instanceof JScrollPane scroll) {
+            glassScroll(scroll);
+            scroll.getVerticalScrollBar().setOpaque(false);
+            scroll.getHorizontalScrollBar().setOpaque(false);
             scroll.getVerticalScrollBar().setUI(new ThinScrollBarUI());
             scroll.getHorizontalScrollBar().setUI(new ThinScrollBarUI());
             scroll.getVerticalScrollBar().setPreferredSize(new Dimension(10, 0));
@@ -1077,18 +1358,25 @@ public class NomorSorter extends JFrame {
         Files.writeString(directory.resolve("jumlah-device.txt"), deviceCount + "\n", StandardCharsets.UTF_8);
     }
 
+    /** Label huruf untuk tab device: 1 → A, 26 → Z, 27 → AA, … (data tetap memakai angka). */
+    static String deviceLetter(int number) {
+        StringBuilder letters = new StringBuilder();
+        for (int n = number; n > 0; n = (n - 1) / 26) letters.insert(0, (char) ('A' + (n - 1) % 26));
+        return letters.toString();
+    }
+
     private void rebuildDeviceButtons() {
         devicesPanel.removeAll();
         deviceGroup = new ButtonGroup();
         for (int number = 1; number <= deviceCount; number++) {
             final int deviceNumber = number;
-            JToggleButton device = styled(new JToggleButton("Device " + number), Kind.TAB, (char) 0);
+            JToggleButton device = styled(new JToggleButton("Device " + deviceLetter(number)), Kind.TAB, (char) 0);
             device.setSelected(number == activeDevice);
             device.addActionListener(e -> switchDevice(deviceNumber));
             if (number == deviceCount && deviceCount > 1) {
                 // Device terakhir dapat dihapus lewat klik kanan (hanya jika belum berisi data).
                 device.setToolTipText("Klik kanan untuk menghapus device ini");
-                JPopupMenu remove = popupMenu(menuItem("Hapus Device " + number, IC_DELETE, true, this::removeLastDevice));
+                JPopupMenu remove = popupMenu(menuItem("Hapus Device " + deviceLetter(number), IC_DELETE, true, this::removeLastDevice));
                 device.addMouseListener(new java.awt.event.MouseAdapter() {
                     @Override public void mousePressed(java.awt.event.MouseEvent e) { maybeShow(e); }
                     @Override public void mouseReleased(java.awt.event.MouseEvent e) { maybeShow(e); }
@@ -1450,13 +1738,10 @@ public class NomorSorter extends JFrame {
         JOptionPane.showMessageDialog(this, numbers.size() + " nomor disimpan ke Device " + activeDevice + ", tanggal " + activeDate + ".");
     }
 
-    private void sortAutomatically() {
-        if (extract(input.getText()).isEmpty()) { error("Tidak ditemukan nomor. Format yang diterima: 831234567890, 0831234567890, atau 62831234567890."); return; }
-        if (!updateDateAtMidnight() || !confirmTargetDate()) return;
+    /** Baca teks input: baris bertulisan "wa" (bukan "belum wa") → Sudah WA, selebihnya → Belum WA. Hasil: {ditemukan, WA, tanpa WA}. */
+    private static int[] parseSortText(String text, LinkedHashMap<String, Boolean> changes, Map<String, String> coms) {
         int found = 0, marked = 0, unmarked = 0;
-        LinkedHashMap<String, Boolean> changes = new LinkedHashMap<>();
-        Map<String, String> coms = new HashMap<>();
-        for (String line : input.getText().split("\\R")) {
+        for (String line : text.split("\\R")) {
             LinkedHashSet<String> numbers = extract(line);
             String com = comIn(line);
             boolean hasWa = WA_TAG.matcher(line).find() && !NO_WA_TAG.matcher(line).find();
@@ -1467,11 +1752,79 @@ public class NomorSorter extends JFrame {
                 if (hasWa) marked++; else unmarked++;
             }
         }
+        return new int[]{found, marked, unmarked};
+    }
+
+    private void sortAutomatically() {
+        if (extract(input.getText()).isEmpty()) { error("Tidak ditemukan nomor. Format yang diterima: 831234567890, 0831234567890, atau 62831234567890."); return; }
+        if (!updateDateAtMidnight() || !confirmTargetDate()) return;
+        LinkedHashMap<String, Boolean> changes = new LinkedHashMap<>();
+        Map<String, String> coms = new HashMap<>();
+        int[] counts = parseSortText(input.getText(), changes, coms);
         try { applyChanges(changes, coms, "SIMPAN"); }
         catch (IOException ex) { error("Gagal menyimpan data: " + ex.getMessage() + "\nTeks input tidak dihapus, coba simpan lagi."); return; }
         input.setText("");
-        JOptionPane.showMessageDialog(this, "Diproses " + found + " baris nomor: " + marked + " bertanda WA, " + unmarked + " tanpa WA.\n"
+        JOptionPane.showMessageDialog(this, "Diproses " + counts[0] + " baris nomor: " + counts[1] + " bertanda WA, " + counts[2] + " tanpa WA.\n"
             + "Disimpan ke Device " + activeDevice + ", tanggal " + activeDate + ".");
+    }
+
+    /** Sortir otomatis kotak input SEMUA device sekaligus; tiap device ke device-nya sendiri, pada tanggal device itu. */
+    private void sortAllDevices() {
+        if (!updateDateAtMidnight()) return;
+        drafts.set(activeDevice - 1, input.getText());
+        List<Integer> targets = new ArrayList<>();
+        for (int device = 1; device <= deviceCount; device++) {
+            String text = drafts.get(device - 1);
+            if (text != null && !extract(text).isEmpty()) targets.add(device);
+        }
+        if (targets.isEmpty()) { error("Belum ada nomor di kotak input device mana pun.\nTempel data di kotak input setiap device, lalu klik Sortir semua device."); return; }
+        StringBuilder otherDates = new StringBuilder();
+        for (int device : targets)
+            if (!deviceDates.get(device - 1).equals(today()))
+                otherDates.append("\n  Device ").append(deviceLetter(device)).append(": ").append(deviceDates.get(device - 1));
+        boolean useToday = false;
+        if (otherDates.length() > 0) {
+            Object[] options = {"Simpan ke tanggal masing-masing", "Pakai hari ini semua", "Batal"};
+            int choice = JOptionPane.showOptionDialog(this, "Beberapa device memakai tanggal selain hari ini:" + otherDates,
+                "Tanggal penyimpanan", JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, options, options[0]);
+            if (choice != 0 && choice != 1) return;
+            useToday = choice == 1;
+        }
+        int previousDevice = activeDevice;
+        StringBuilder report = new StringBuilder();
+        int total = 0;
+        String failure = null;
+        try {
+            for (int device : targets) {
+                String date = useToday ? today() : deviceDates.get(device - 1);
+                LinkedHashMap<String, Boolean> changes = new LinkedHashMap<>();
+                Map<String, String> coms = new HashMap<>();
+                int[] counts = parseSortText(drafts.get(device - 1), changes, coms);
+                activeDevice = device;
+                activeDate = date;
+                hiddenFolderLoad();
+                applyChanges(changes, coms, "SIMPAN");
+                drafts.set(device - 1, "");
+                if (useToday) deviceDates.set(device - 1, date);
+                total += counts[0];
+                report.append("\nDevice ").append(deviceLetter(device)).append(" (").append(date).append("): ")
+                    .append(counts[0]).append(" nomor · ").append(counts[1]).append(" WA · ").append(counts[2]).append(" tanpa WA");
+            }
+        } catch (IOException ex) {
+            failure = "Device " + deviceLetter(activeDevice) + ": " + ex.getMessage();
+        } finally {
+            activeDevice = previousDevice;
+            try { openDate(deviceDates.get(previousDevice - 1)); } catch (IOException ignored) { }
+            String draft = drafts.get(previousDevice - 1);
+            input.setText(draft == null ? "" : draft);
+            refreshDates();
+            refresh();
+        }
+        if (failure != null)
+            error("Gagal menyimpan " + failure + "\nTeks input device yang belum tersimpan tidak dihapus." + (report.length() > 0 ? "\n\nSudah tersimpan:" + report : ""));
+        else
+            JOptionPane.showMessageDialog(this, "Sortir semua device selesai: " + total + " nomor dari " + targets.size() + " device." + report
+                + "\nNomor tanpa tulisan WA dimasukkan ke Belum WA.");
     }
 
     /** Cadangan otomatis sekali sehari saat aplikasi dibuka: data/cadangan/YYYY-MM-DD.zip, disimpan 30 hari terakhir. */
@@ -1773,7 +2126,7 @@ public class NomorSorter extends JFrame {
             months.putIfAbsent(YearMonth.parse(key).atDay(1).format(DateTimeFormatter.ofPattern("MMMM yyyy", indonesia)), key);
         }
         JComboBox<String> monthPicker = new JComboBox<>(months.keySet().toArray(new String[0]));
-        monthPicker.setPreferredSize(new Dimension(150, 34));
+        monthPicker.setPreferredSize(new Dimension(176, 34));
         JButton pickMonth = secondary("Centang bulan ini", (char) 0);
         monthRow.add(monthPicker); monthRow.add(pickMonth);
         JPanel allRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
@@ -1989,9 +2342,22 @@ public class NomorSorter extends JFrame {
         }
     }
 
-    private void copyText(String value) {
-        Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new java.awt.datatransfer.StringSelection(value), null);
+    /** Tulis ke clipboard; bila clipboard sedang dipegang aplikasi lain, beri tahu dan kembalikan false. */
+    static boolean toClipboard(Component parent, String text) {
+        try {
+            Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new java.awt.datatransfer.StringSelection(text), null);
+            return true;
+        } catch (IllegalStateException ex) {
+            JOptionPane.showMessageDialog(parent, "Clipboard sedang dipakai aplikasi lain.\nTunggu sebentar, lalu klik salin lagi.",
+                "Nomor Sorter", JOptionPane.WARNING_MESSAGE);
+            return false;
+        }
+    }
+
+    private boolean copyText(String value) {
+        if (!toClipboard(this, value)) return false;
         count.setText("Device " + activeDevice + " • Disalin: " + value + "  •  Tanggal: " + activeDate);
+        return true;
     }
 
     private void copyAll() {
@@ -2001,7 +2367,7 @@ public class NomorSorter extends JFrame {
         int copied = 0;
         for (String number : values) if (!hidden.contains(number)) { lines.add(display(number)); copied++; }
         if (copied == 0) { error("Tidak ada nomor yang terlihat pada riwayat device dan tanggal ini."); return; }
-        copyText(lines.toString());
+        if (!copyText(lines.toString())) return;
         count.setText(copied + " nomor Device " + activeDevice + " tanggal " + activeDate + " berhasil disalin.");
     }
 
@@ -2026,8 +2392,7 @@ public class NomorSorter extends JFrame {
         for (LinkedHashSet<String> group : all.values()) for (String number : group) numbers.add(display(number));
         String status = sudah ? "Sudah WA" : "Belum WA";
         if (numbers.isEmpty()) { error("Belum ada nomor " + status + " pada tanggal " + activeDate + "."); return; }
-        Toolkit.getDefaultToolkit().getSystemClipboard().setContents(
-            new java.awt.datatransfer.StringSelection(String.join(System.lineSeparator(), numbers)), null);
+        if (!toClipboard(this, String.join(System.lineSeparator(), numbers))) return;
         count.setText(numbers.size() + " nomor " + status + " dari " + all.size() + " device (" + activeDate + ") disalin");
     }
     // ----- akhir blok sementara -----
@@ -2039,7 +2404,7 @@ public class NomorSorter extends JFrame {
         for (int row : table.getSelectedRows())
             selected.add((String) models[index].getValueAt(table.convertRowIndexToModel(row), 2));
         if (selected.isEmpty()) { error("Pilih nomor pada tabel terlebih dahulu."); return; }
-        copyText(String.join(System.lineSeparator(), selected));
+        if (!copyText(String.join(System.lineSeparator(), selected))) return;
         count.setText(selected.size() + " nomor terpilih dari Device " + activeDevice + " tanggal " + activeDate + " berhasil disalin.");
     }
 
@@ -2093,8 +2458,7 @@ public class NomorSorter extends JFrame {
                 int row = table.rowAtPoint(e.getPoint());
                 if (row >= 0) {
                     String number = (String) databaseModels[index].getValueAt(table.convertRowIndexToModel(row), 2);
-                    Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new java.awt.datatransfer.StringSelection(number), null);
-                    databaseInfo[index].setText("Nomor disalin: " + number);
+                    if (toClipboard(NomorSorter.this, number)) databaseInfo[index].setText("Nomor disalin: " + number);
                 }
             }
         });
@@ -2216,8 +2580,7 @@ public class NomorSorter extends JFrame {
                 numbers.add((String) model.getValueAt(row, 2));
         }
         if (numbers.isEmpty()) { error(selectedOnly ? "Pilih nomor pada tabel terlebih dahulu." : "Belum ada nomor pada tanggal ini."); return; }
-        Toolkit.getDefaultToolkit().getSystemClipboard().setContents(
-            new java.awt.datatransfer.StringSelection(String.join(System.lineSeparator(), numbers)), null);
+        if (!toClipboard(this, String.join(System.lineSeparator(), numbers))) return;
         databaseInfo[index].setText(numbers.size() + " nomor unik dari " + databaseDates[index].getSelectedItem() + " berhasil disalin.");
     }
 
@@ -2279,6 +2642,7 @@ public class NomorSorter extends JFrame {
             segments[i].setText((i == 0 ? "Sudah WA" : "Belum WA") + "   " + models[i].getRowCount());
         }
         updateCount();
+        updateStats();
     }
 
     private void updateCount() {
